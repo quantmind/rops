@@ -1,5 +1,20 @@
 # Release notes
 
+## v0.7.6
+
+A fix release: blocks are applied again by the metablock API, which now
+stores the upstream on each route.
+
+### Improvements and fixes
+
+- Each route of a block accepts an `upstream`, the URL of the service
+  receiving its requests. The `upstream` of the block is now optional and is
+  copied to every route without one, so existing charts configurations work
+  unchanged. It is no longer sent as a field of the block. A route left with
+  no upstream fails before calling the API, naming the route.
+
+[Full changelog](https://github.com/quantmind/rops/compare/v0.7.5...v0.7.6)
+
 ## v0.7.5
 
 A fix release: a dry run of the charts command no longer touches metablock

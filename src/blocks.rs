@@ -35,12 +35,13 @@ pub struct BlockConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subdomain: Option<String>,
     pub space: Option<String>,
-    /// URL of the service the block forwards its requests to
+    /// URL of the service receiving the requests of the routes without an
+    /// upstream of their own
     ///
-    /// Required: rops deploys backend services, so every block it applies
-    /// forwards to one. An html block serving a website has no upstream and
-    /// is deployed with metablock-web instead, the API refuses an empty one.
-    pub upstream: String,
+    /// The API stores the upstream on each route, so this is not sent: it is
+    /// copied to the routes by [`BlockConfig::body`].
+    #[serde(default, skip_serializing)]
+    pub upstream: Option<String>,
     pub routes: Vec<Route>,
     /// Left out of the request when not set, the API refuses a null list
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,6 +68,10 @@ pub struct Route {
     /// Tags of the route in Kong, used by extensions to find it
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// URL of the service receiving the requests of the route, the upstream
+    /// of the block when not set
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upstream: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Deserialize, Serialize)]
@@ -128,6 +133,25 @@ impl BlockConfig {
             .unwrap_or_else(|| settings.blocks.default_space.clone())
     }
 
+    /// The block sent to the API, every route with its upstream
+    ///
+    /// A route without an upstream of its own gets the upstream of the block,
+    /// and the API refuses a route without one.
+    pub fn body(&self) -> RopsResult<BlockConfig> {
+        let mut body = self.clone();
+        for route in body.routes.iter_mut() {
+            if route.upstream.is_none() {
+                route.upstream = Some(self.upstream.clone().ok_or_else(|| {
+                    RopsError::Error(format!(
+                        "Route '{}' has no upstream and the block has none",
+                        route.name
+                    ))
+                })?);
+            }
+        }
+        Ok(body)
+    }
+
     /// Log the block a deploy would apply, without calling the API
     ///
     /// Used by a dry run, so it needs no API token. Whether the block would be
@@ -138,7 +162,7 @@ impl BlockConfig {
         log::info!(
             "Dry run mode enabled, block '{name}' in space '{space}' is not applied, \
              its request body would be:\n{}",
-            serde_json::to_string_pretty(self)?
+            serde_json::to_string_pretty(&self.body()?)?
         );
         Ok(())
     }
@@ -256,13 +280,19 @@ impl Metablock {
 
     pub fn create_block(&self, space_name: &str, block_config: &BlockConfig) -> RopsResult<Block> {
         let url = format!("{}/v1/spaces/{space_name}/blocks", self.api_url);
-        let response = self.request(Method::POST, url).json(block_config).send()?;
+        let response = self
+            .request(Method::POST, url)
+            .json(&block_config.body()?)
+            .send()?;
         Ok(check(response)?.json()?)
     }
 
     pub fn update_block(&self, block_id: &str, block_config: &BlockConfig) -> RopsResult<Block> {
         let url = format!("{}/v1/blocks/{block_id}", self.api_url);
-        let response = self.request(Method::PATCH, url).json(block_config).send()?;
+        let response = self
+            .request(Method::PATCH, url)
+            .json(&block_config.body()?)
+            .send()?;
         Ok(check(response)?.json()?)
     }
 }
@@ -352,6 +382,26 @@ mod tests {
         assert!(block.dry_run(&settings).is_ok());
         let block = config("upstream: http://nothing\nroutes: []");
         assert!(block.dry_run(&settings).is_err());
+    }
+
+    #[test]
+    fn block_upstream_goes_to_the_routes() {
+        let block = config(
+            "name: code\nupstream: http://code\nroutes:\n\
+             - name: public\n  protocols: [https]\n  paths: [/]\n\
+             - name: api\n  protocols: [https]\n  paths: [/api]\n  upstream: http://api",
+        );
+        let body = serde_json::to_value(block.body().unwrap()).unwrap();
+        assert!(body.get("upstream").is_none());
+        assert_eq!(body["routes"][0]["upstream"], "http://code");
+        assert_eq!(body["routes"][1]["upstream"], "http://api");
+    }
+
+    #[test]
+    fn route_needs_an_upstream() {
+        let block =
+            config("name: code\nroutes:\n- name: public\n  protocols: [https]\n  paths: [/]");
+        assert!(block.body().is_err());
     }
 
     // Responses from the live API, the fields the structs do not use removed
