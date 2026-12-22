@@ -313,20 +313,28 @@ impl SecretsFile {
 }
 
 /// The secrets of a decrypted file, under its `secrets` key
+///
+/// The key is required: without it every secret of the application would be
+/// removed because of a typo. An empty mapping removes them all on purpose.
+/// The errors leave out the content of the file, which is secret.
 fn parse_secrets(content: &[u8]) -> RopsResult<BTreeMap<String, String>> {
-    #[derive(Deserialize)]
-    struct Secrets {
-        #[serde(default)]
-        secrets: Option<BTreeMap<String, Value>>,
-    }
-    let secrets: Secrets = serde_json::from_slice(content)?;
+    let data: Value = serde_json::from_slice(content)
+        .map_err(|_| RopsError::Error("The decrypted secrets file is not valid JSON".into()))?;
+    let secrets = data
+        .get("secrets")
+        .and_then(Value::as_object)
+        .ok_or_else(|| {
+            RopsError::Error(
+                "The secrets file needs a 'secrets' key with the secrets by name, \
+                 use 'secrets: {}' to remove them all"
+                    .into(),
+            )
+        })?;
     Ok(secrets
-        .secrets
-        .unwrap_or_default()
-        .into_iter()
+        .iter()
         .map(|(name, value)| match value {
-            Value::String(value) => (name, value),
-            value => (name, value.to_string()),
+            Value::String(value) => (name.clone(), value.clone()),
+            value => (name.clone(), value.to_string()),
         })
         .collect())
 }
@@ -587,6 +595,16 @@ mod tests {
             running.secret_changes(secrets),
             json!({"A": "x", "N": "5", "OLD": null})
         );
+    }
+
+    #[test]
+    fn secrets_key_is_required() {
+        assert!(parse_secrets(br#"{"secrets": {}}"#).unwrap().is_empty());
+        for content in [r#"{"secret": {"A": "x"}}"#, r#"{"secrets": null}"#] {
+            assert!(parse_secrets(content.as_bytes()).is_err());
+        }
+        let err = parse_secrets(br#"{"secrets": "hunter2"}"#).unwrap_err();
+        assert!(!err.to_string().contains("hunter2"));
     }
 
     #[test]

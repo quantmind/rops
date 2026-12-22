@@ -75,6 +75,7 @@ updated, and the tag is deployed when it is not the one running.
   [sops](https://github.com/getsops/sops), with the secrets by name under a
   `secrets` key. They are sent when the file changed since the last deployment,
   and a secret no longer in the file is removed from the application.
+  The `secrets` key is required, and `secrets: {}` removes them all.
 * `--dry-run`: show the manifest and deploy nothing.
 
 ### Ship an html bundle
