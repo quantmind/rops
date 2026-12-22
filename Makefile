@@ -6,6 +6,20 @@ help:				## Show this help message
 	@fgrep -h "##" $(MAKEFILE_LIST) | fgrep -v fgrep | sed -e 's/\\$$//' | sed -e 's/##//'
 	@echo ======================================================================================
 
+.PHONY: docs
+docs:				## Build the documentation site in site/dist
+	@npm --prefix site ci
+	@npm --prefix site run build
+
+.PHONY: docs-reference
+docs-reference:			## Update the command reference of the documentation site
+	@UPDATE_REFERENCE=1 cargo test command_reference
+
+.PHONY: docs-serve
+docs-serve:			## Serve the documentation site with auto-reload
+	@npm --prefix site install
+	@npm --prefix site run dev
+
 .PHONY: lint
 lint:				## Run linters and fix issues
 	@./dev/lint-rs fix

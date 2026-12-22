@@ -1,0 +1,5 @@
+# The html block serving the site at rops.metablock.io, applied by hand with
+# `rops metablock block site/block.yaml`
+name: rops
+space: metablock
+html: true

@@ -50,21 +50,29 @@ fn _default_docker_git_sha_arg() -> Option<String> {
 }
 #[derive(clap::Subcommand, Debug, Clone)]
 pub enum DockerCommand {
-    /// Build a new Docker image
+    /// Build a Docker image
+    ///
+    /// It builds `<name>.dockerfile` from the `files_path` directory, with the
+    /// current directory as the build context. The image is named after it,
+    /// with the `image_prefix` of the settings. With `git_sha_arg` in the
+    /// settings, the commit is passed as that build argument.
     Build {
         /// Image name
         name: String,
         /// Path to the Dockerfile
         #[arg(short, long)]
         dockerfile: Option<String>,
-        /// tag with image repo url
+        /// Also tag the image with the url of the registry
         #[arg(long, action = clap::ArgAction::SetTrue)]
         tag_url: bool,
-        /// Build arguments
+        /// Build arguments, as key=value
         #[arg(short, long, num_args = 1..)]
         build_args: Vec<String>,
     },
-    /// Push a Docker image to a registry
+    /// Push a Docker image to the registry
+    ///
+    /// It tags the image already built with `rops docker build` with the branch
+    /// and the commit, and pushes it to the `image_repo_url` of the settings.
     Push {
         /// Image name
         name: String,
@@ -72,7 +80,12 @@ pub enum DockerCommand {
         #[arg(long, action = clap::ArgAction::SetTrue)]
         arch: bool,
     },
-    /// Create and push a Docker manifest
+    /// Join the amd64 and arm64 images under one tag
+    ///
+    /// It creates and pushes a manifest, so the same tag runs on both
+    /// architectures. The two images have to be in the registry already, pushed
+    /// with `rops docker push --arch`. On the default branch it updates the
+    /// `latest` tag too.
     Manifest {
         /// Image name
         name: String,
