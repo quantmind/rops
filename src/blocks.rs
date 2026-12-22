@@ -102,9 +102,33 @@ pub struct Block {
     pub full_name: String,
 }
 
+/// How the requests to the metablock API are authenticated
+#[derive(Debug, Clone)]
+pub enum Credential {
+    /// An API key, sent in the `x-metablock-api-key` header
+    ApiKey(String),
+    /// The session of an app user, sent in the `metablock-jwt` cookie
+    Session(String),
+}
+
+/// The session the API gives back for an identity token
+#[derive(Debug, Deserialize)]
+struct Session {
+    jwt: String,
+}
+
+/// The token GitHub Actions issues to a workflow
+#[derive(Debug, Deserialize)]
+struct GithubToken {
+    value: String,
+}
+
+/// Audience of the identity tokens the metablock API accepts
+const IDENTITY_AUDIENCE: &str = "api.metablock.io";
+
 pub struct Metablock {
     pub api_url: String,
-    pub api_token: String,
+    pub credential: Credential,
     /// Id of the organization the requests act within
     pub org_id: String,
     pub client: Client,
@@ -179,14 +203,65 @@ impl Default for BlockSettings {
 }
 
 impl BlockSettings {
+    /// The client of the metablock API, with its credential
+    ///
+    /// The API key in `METABLOCK_API_TOKEN` comes first. Without one, a GitHub
+    /// Actions workflow allowed to request a token (`id-token: write`)
+    /// exchanges the token GitHub issues to it for the session of the app
+    /// user with that identity.
     pub fn metablock(&self) -> RopsResult<Metablock> {
-        let api_token = std::env::var("METABLOCK_API_TOKEN").map_err(|_| {
-            RopsError::Error(
-                "METABLOCK_API_TOKEN not set - add it to your env or the .env file".into(),
-            )
-        })?;
-        Metablock::new(&self.api_url, api_token).with_org(&self.org)
+        let client = Client::new();
+        let credential = match std::env::var("METABLOCK_API_TOKEN") {
+            Ok(api_token) => Credential::ApiKey(api_token),
+            Err(_) => match github_token(&client)? {
+                Some(token) => {
+                    Credential::Session(exchange_identity_token(&client, &self.api_url, &token)?)
+                }
+                None => {
+                    return Err(RopsError::Error(
+                        "METABLOCK_API_TOKEN not set and not in a GitHub Actions workflow \
+                         allowed to request a token - add it to your env or the .env file"
+                            .into(),
+                    ));
+                }
+            },
+        };
+        Metablock::new(&self.api_url, credential, client).with_org(&self.org)
     }
+}
+
+/// The token GitHub Actions issues to the workflow for the metablock API
+///
+/// None outside a workflow, or in a workflow without the `id-token: write`
+/// permission, where the runner does not set the variables to request it.
+fn github_token(client: &Client) -> RopsResult<Option<String>> {
+    let (Ok(url), Ok(bearer)) = (
+        std::env::var("ACTIONS_ID_TOKEN_REQUEST_URL"),
+        std::env::var("ACTIONS_ID_TOKEN_REQUEST_TOKEN"),
+    ) else {
+        return Ok(None);
+    };
+    log::info!("Requesting a GitHub Actions token for {IDENTITY_AUDIENCE}");
+    let response = client
+        .get(url)
+        .query(&[("audience", IDENTITY_AUDIENCE)])
+        .bearer_auth(bearer)
+        .send()?;
+    let token: GithubToken = check(response)?.json()?;
+    Ok(Some(token.value))
+}
+
+/// The session of the app user whose identity is the subject of the token
+fn exchange_identity_token(client: &Client, api_url: &str, token: &str) -> RopsResult<String> {
+    let url = format!("{api_url}/v1/identity/token");
+    log::info!("Exchanging the identity token for a session at {url}");
+    let response = client
+        .post(url)
+        .header("User-Agent", "quantmind/rops")
+        .json(&serde_json::json!({ "token": token }))
+        .send()?;
+    let session: Session = check(response)?.json()?;
+    Ok(session.jwt)
 }
 
 impl Metablock {
@@ -203,12 +278,12 @@ impl Metablock {
         std::env::var("METABLOCK_ORG").unwrap_or_else(|_| "metablock".to_string())
     }
 
-    fn new<S1: Into<String>, S2: Into<String>>(api_url: S1, api_token: S2) -> Self {
+    fn new<S: Into<String>>(api_url: S, credential: Credential, client: Client) -> Self {
         Self {
             api_url: api_url.into(),
-            api_token: api_token.into(),
+            credential,
             org_id: String::new(),
-            client: Client::new(),
+            client,
         }
     }
 
@@ -229,15 +304,19 @@ impl Metablock {
         Ok(self)
     }
 
-    /// A request authenticated with the API key only
+    /// A request authenticated with the credential only
     ///
     /// Used for the endpoints resolving the organization itself, which cannot
     /// require the organization header.
     fn key_request(&self, method: Method, url: String) -> reqwest::blocking::RequestBuilder {
-        self.client
+        let request = self
+            .client
             .request(method, url)
-            .header("User-Agent", "quantmind/rops")
-            .header("x-metablock-api-key", &self.api_token)
+            .header("User-Agent", "quantmind/rops");
+        match &self.credential {
+            Credential::ApiKey(key) => request.header("x-metablock-api-key", key),
+            Credential::Session(jwt) => request.header("Cookie", format!("metablock-jwt={jwt}")),
+        }
     }
 
     /// A request acting within the resolved organization
@@ -315,8 +394,27 @@ pub(crate) fn check(response: Response) -> RopsResult<Response> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Block, BlockConfig, Org};
+    use super::{Block, BlockConfig, Credential, Metablock, Org};
     use crate::settings::Settings;
+    use reqwest::{Method, blocking::Client};
+
+    #[test]
+    fn credential_goes_in_its_header() {
+        let headers = |credential| {
+            Metablock::new("https://api", credential, Client::new())
+                .request(Method::GET, "https://api/v1/spaces".into())
+                .build()
+                .unwrap()
+                .headers()
+                .clone()
+        };
+        let key = headers(Credential::ApiKey("abc".into()));
+        assert_eq!(key["x-metablock-api-key"], "abc");
+        assert!(key.get("cookie").is_none());
+        let session = headers(Credential::Session("xyz".into()));
+        assert_eq!(session["cookie"], "metablock-jwt=xyz");
+        assert!(session.get("x-metablock-api-key").is_none());
+    }
 
     fn config(yaml: &str) -> BlockConfig {
         serde_yaml::from_str(yaml).unwrap()
