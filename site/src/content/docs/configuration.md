@@ -73,7 +73,8 @@ chart.
 
 Requests are authenticated with the API key in `METABLOCK_API_TOKEN`. Without
 one, a GitHub Actions workflow with the `id-token: write` permission uses its
-identity token, which has to belong to a Metablock app user.
+identity token, which has to belong to a Metablock app user. See
+[GitHub Actions](/github-actions/) to set up either of them.
 
 ## `[project]`
 

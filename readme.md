@@ -48,7 +48,8 @@ toml = ["Cargo.toml"]
 with the API key in `METABLOCK_API_TOKEN`, or, in a GitHub Actions workflow with
 the `id-token: write` permission, with the identity token of the workflow. The
 organization is the `org` of the `[blocks]` section of `rops.toml`, or
-`METABLOCK_ORG`.
+`METABLOCK_ORG`. See [GitHub Actions](https://rops.metablock.io/github-actions/)
+to set up a workflow with either of them.
 
 ### Apply a block
 

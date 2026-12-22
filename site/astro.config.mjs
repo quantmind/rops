@@ -22,6 +22,7 @@ export default defineConfig({
         { label: "What is rOps", link: "/" },
         { label: "Getting started", link: "/getting-started/" },
         { label: "Configuration", link: "/configuration/" },
+        { label: "GitHub Actions", link: "/github-actions/" },
         { label: "Commands", items: [{ autogenerate: { directory: "commands" } }] },
         { label: "Release notes", link: "/release-notes/" },
       ],

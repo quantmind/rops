@@ -1,5 +1,24 @@
 # Release notes
 
+## v0.8.1
+
+A fix release: the routes of a block keep their HTTP methods. The documentation
+site also explains how to use `rops` in GitHub Actions.
+
+### Improvements and fixes
+
+- The `methods` of a route of a block are sent to the metablock API. They were
+  ignored, so a route with `methods: [post]` accepted every method
+  ([#15](https://github.com/quantmind/rops/pull/15)).
+
+### Documentation and assets
+
+- A [GitHub Actions](https://rops.metablock.io/github-actions/) page explains
+  how to install `rops` in a workflow and sign in to Metablock, with the
+  identity token of the workflow or with an API key.
+
+[Full changelog](https://github.com/quantmind/rops/compare/v0.8.0...v0.8.1)
+
 ## v0.8.0
 
 Blocks, applications and html sites can be deployed to

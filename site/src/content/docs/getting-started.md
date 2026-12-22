@@ -82,6 +82,8 @@ blocks and applications are, see the
 [Metablock documentation](https://docs.metablock.io) and its
 [REST API](https://api.metablock.io/v1/docs).
 
+To run these commands from a workflow, see [GitHub Actions](/github-actions/).
+
 ## Tools it runs
 
 `rops` runs other command line tools, which have to be installed for the
