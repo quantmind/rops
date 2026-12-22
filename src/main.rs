@@ -5,6 +5,7 @@ mod docker;
 mod error;
 mod extra;
 mod git;
+mod metablock;
 mod repo;
 mod self_update;
 mod settings;
@@ -28,6 +29,9 @@ enum CliArgs {
     /// Deploy Helm charts to Kubernetes
     #[command(subcommand)]
     Charts(charts::ChartsCommand),
+    /// Deploy apps and html bundles to metablock
+    #[command(subcommand)]
+    Metablock(metablock::MetablockCommand),
     /// Manage repo and create a new git tag
     #[command(subcommand)]
     Repo(repo::RepoCommand),
@@ -75,6 +79,7 @@ fn run_app() -> error::RopsResult<()> {
         }
         CliArgs::Docker(docker) => docker.run(&settings),
         CliArgs::Charts(charts) => charts.run(&settings),
+        CliArgs::Metablock(metablock) => metablock.run(&settings),
         CliArgs::Repo(repo) => repo.run(&settings),
         CliArgs::SelfUpdate => self_update::self_update(&settings),
         CliArgs::Tools(tools) => tools.run(&settings),
