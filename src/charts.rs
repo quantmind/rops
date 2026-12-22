@@ -14,41 +14,61 @@ use std::{collections::HashMap, path::Path, process::Command};
 
 #[derive(clap::Subcommand, Debug, Clone)]
 pub enum ChartsCommand {
-    /// List all available charts
+    /// List the charts which can be deployed
+    ///
+    /// These are the charts of the file set by `config` in the `[charts]`
+    /// section of `rops.toml`, with the Helm chart and the namespace of each,
+    /// and whether it has a Metablock block.
     #[command(alias = "ls")]
     List {
         /// Output raw JSON instead of a table
         #[arg(long, action = clap::ArgAction::SetTrue)]
         raw: bool,
     },
-    /// Update helm plugins
+    /// Install or update the helm-secrets plugins
+    ///
+    /// Helm needs them to read encrypted `secrets.yaml` files. They are
+    /// downloaded from the helm-secrets releases, and their signature is
+    /// verified. Run this once on a new machine, and again to update them.
     Update,
-    /// Deploy a chart
+    /// Deploy a chart, or upgrade it when it is already deployed
+    ///
+    /// It adds the Helm repositories of the chart, connects to the EKS cluster
+    /// of the environment with the `aws` command, and runs `helm upgrade
+    /// --install` with the values and the secrets of the environment and of the
+    /// chart. It then creates or updates the block of the chart on Metablock,
+    /// if it has one.
+    ///
+    /// Use `--dry-run` to see the commands and the block without deploying, and
+    /// `--block` to apply only the block.
     Deploy {
         /// The name of the chart
         chart: String,
-        /// K8s environment to deploy to
+        /// Environment to deploy to, one of `envs` in the settings, `prod` when
+        /// not given
         #[arg(short, long)]
         env: Option<String>,
-        /// The namespace to deploy the chart in
+        /// Namespace to deploy to, instead of the one of the chart or the
+        /// settings
         #[arg(short, long)]
         namespace: Option<String>,
-        /// override additional variables path
+        /// Directory of the values and secrets, instead of `vars` in the
+        /// settings
         #[arg(short, long)]
         vars: Option<String>,
-        /// Additional deploy arguments
+        /// Arguments passed to helm as they are
         #[arg(short, long, num_args = 1..)]
         args: Vec<String>,
-        /// Additional deploy arguments
+        /// Helm values to set, as key=value
         #[arg(short, long, num_args = 1..)]
         set: Vec<String>,
-        /// Deploy block only
+        /// Apply only the block of the chart, without running helm
         #[arg(short, long, action = clap::ArgAction::SetTrue)]
         block: Option<bool>,
         /// Wait for deployment to finish
         #[arg(long, action = clap::ArgAction::SetTrue)]
         wait: Option<bool>,
-        /// Dry run the deployment
+        /// Show what would be deployed without deploying it
         #[arg(long, action = clap::ArgAction::SetTrue)]
         dry_run: Option<bool>,
     },

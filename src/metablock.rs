@@ -37,8 +37,15 @@ const CREATE_ONLY: [&str; 2] = ["kind", "internet_access"];
 pub enum MetablockCommand {
     /// Create or update a block from its yaml manifest
     ///
+    /// A block is one website or service served at an address of your domain.
+    /// An html block, with `html: true`, serves the files of a website. Any
+    /// other block forwards the requests of its routes to an upstream, a
+    /// service you run.
+    ///
     /// The block is named after the manifest file, unless the manifest has a
-    /// name or a subdomain
+    /// name or a subdomain. It is created when the space does not have it, and
+    /// updated when it does. In the manifest, `{{ space }}` and `{{ block }}`
+    /// are replaced with the space and the name of the file.
     Block {
         /// Path of the yaml manifest, or of a directory of them, a template
         /// given space and block
@@ -52,8 +59,15 @@ pub enum MetablockCommand {
     },
     /// Deploy a tag of an application to a server, from its yaml manifest
     ///
-    /// The application is named after the manifest file and is created when
-    /// the server does not have it yet
+    /// The manifest says what the application needs: its image, cpu, memory,
+    /// port and environment variables. The application is named after the file,
+    /// so `web.yaml` is the application `web`. In the manifest, `{{ server }}`,
+    /// `{{ app }}` and `{{ tag }}` are replaced with the server, the name of
+    /// the application and the tag.
+    ///
+    /// The application is created when the server does not have it. Otherwise
+    /// only the fields which changed are updated, and the tag is deployed when
+    /// it is not the one running, so running it twice changes nothing.
     Deploy {
         /// Path of the yaml manifest, a template given server, app and tag
         path: PathBuf,
@@ -73,7 +87,13 @@ pub enum MetablockCommand {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Ship a directory as a new deployment of an html block
+    /// Deploy the files of a website to an html block
+    ///
+    /// It zips the directory with the built website and uploads it as a new
+    /// deployment of the block. The html block has to exist already, create it
+    /// with `rops metablock block`.
+    ///
+    /// Ship to `stage` to try a deployment, and to `prod` to make it live.
     Ship {
         /// Path of the directory with the html bundle
         path: PathBuf,

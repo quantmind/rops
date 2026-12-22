@@ -1,0 +1,26 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import {
+  Content,
+  getHeadings,
+} from "../../../docs/release-notes.md";
+
+// the page has its own title, and the table of contents lists the versions
+const headings = getHeadings().filter((heading) => heading.depth === 2);
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Release notes",
+    tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
+  }}
+  headings={headings}
+>
+  <div class="release-notes"><Content /></div>
+</StarlightPage>
+
+<style>
+  .release-notes :global(h1) {
+    display: none;
+  }
+</style>

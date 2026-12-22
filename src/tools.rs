@@ -8,18 +8,21 @@ use std::collections::HashMap;
 
 #[derive(clap::Subcommand, Debug, Clone)]
 pub enum ToolsCommand {
-    /// List all configured third party tools
+    /// List the tools which can be installed
     #[command(alias = "ls")]
     List {
         /// Output raw JSON instead of a table
         #[arg(long, action = clap::ArgAction::SetTrue)]
         raw: bool,
     },
-    /// Update a third party tool
+    /// Install a tool, or update it to another version
+    ///
+    /// It downloads the release for the system and the architecture of the
+    /// machine to `$HOME/bin`, which has to be in your `PATH`.
     Update {
-        /// The name of the tool to update
+        /// Name of the tool, from `rops tools list`
         tool: String,
-        /// Specify the version to target
+        /// Version to install, the latest when not given
         #[arg(short, long)]
         version: Option<String>,
     },

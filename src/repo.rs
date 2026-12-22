@@ -7,11 +7,17 @@ use std::{fs, path::Path, process::Command, thread, time::Duration};
 
 #[derive(clap::Subcommand, Debug, Clone)]
 pub enum RepoCommand {
-    /// Show information about the repo
+    /// Show the branch, the commit and an example of an image url
     Info,
-    /// Update version
+    /// Set the version of the project, then commit, tag and push it
+    ///
+    /// It writes the version to the files listed as `toml` in the `[project]`
+    /// section of `rops.toml`, commits every change to the tracked files,
+    /// creates the `v<version>` tag and pushes the tags. The branch itself is
+    /// not pushed. Run it with no other changes in the repository, as they
+    /// would be part of the commit.
     UpdateVersion {
-        /// The version to update to
+        /// The new version, such as 1.2.0
         version: String,
     },
 }

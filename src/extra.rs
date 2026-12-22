@@ -2,9 +2,12 @@ use crate::{error::RopsResult, settings::Settings, utils};
 
 #[derive(clap::Subcommand, Debug, Clone)]
 pub enum ExtraCommand {
-    /// Generate a trong cookie-secret for ouath2
+    /// Generate a strong cookie secret for OAuth2
+    ///
+    /// A random value to set as the cookie secret of a service such as OAuth2
+    /// Proxy, which encrypts its session cookies with it.
     CookieSecret {
-        /// Length of the secret to generate
+        /// Number of random bytes in the secret
         #[arg(short, long, default_value = "32")]
         length: usize,
     },
