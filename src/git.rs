@@ -8,7 +8,7 @@ use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
 use std::process::Command;
 
-#[derive(Debug, Default, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct GitSettings {
     #[serde(default = "GitSettings::get_default_branch")]
     pub default_branch: String,
@@ -52,6 +52,17 @@ pub struct ReleaseAsset {
 pub struct Release {
     tag_name: String,
     assets: Vec<ReleaseAsset>,
+}
+
+impl Default for GitSettings {
+    fn default() -> Self {
+        Self {
+            default_branch: Self::get_default_branch(),
+            branch: Self::get_git_branch(),
+            sha: Self::get_git_sha(),
+            github_token: Self::get_github_token(),
+        }
+    }
 }
 
 impl GitSettings {

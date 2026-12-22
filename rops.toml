@@ -1,0 +1,9 @@
+# Configuration of rops for this repository, the readme uses it as the example.
+# Every section is optional.
+
+[git]
+default_branch = "main"
+
+# files `rops repo update-version` writes the new version to
+[project]
+toml = ["Cargo.toml"]

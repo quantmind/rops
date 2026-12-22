@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::process::Command;
 
-#[derive(Debug, Default, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct DockerSettings {
     #[serde(default = "_default_docker_files_path")]
     pub files_path: String,
@@ -19,6 +19,18 @@ pub struct DockerSettings {
     pub image_repo_url: String,
     #[serde(default = "_default_docker_git_sha_arg")]
     pub git_sha_arg: Option<String>,
+}
+
+impl Default for DockerSettings {
+    fn default() -> Self {
+        Self {
+            files_path: _default_docker_files_path(),
+            image_prefix: _default_docker_image_prefix(),
+            image_branch_tag_prefix: _default_docker_image_branch_tag_prefix(),
+            image_repo_url: _default_docker_image_repo_url(),
+            git_sha_arg: _default_docker_git_sha_arg(),
+        }
+    }
 }
 
 fn _default_docker_files_path() -> String {

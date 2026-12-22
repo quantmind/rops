@@ -17,8 +17,11 @@ pub struct Project {
 pub struct Settings {
     #[serde(default)]
     pub system: system::CurrentSystem,
+    #[serde(default)]
     pub git: git::GitSettings,
+    #[serde(default)]
     pub docker: docker::DockerSettings,
+    #[serde(default)]
     pub project: Project,
     #[serde(default)]
     pub charts: charts::ChartsSettings,
@@ -120,5 +123,20 @@ fn scalar_to_string(value: &Value) -> String {
             .join(", "),
         Value::Object(_) => "-".to_string(),
         other => other.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_sections_match_empty_ones() {
+        let missing = from_str::<Settings>("").unwrap();
+        let empty = from_str::<Settings>("[git]\n[docker]\n[project]\n").unwrap();
+        assert_eq!(
+            serde_json::to_value(&missing).unwrap(),
+            serde_json::to_value(&empty).unwrap()
+        );
     }
 }

@@ -1,5 +1,29 @@
 # Release notes
 
+## v0.7.7
+
+A fix release: a chart deploys without a `secrets.yaml` of its own, and every
+section of `rops.toml` is optional.
+
+### Improvements and fixes
+
+- The `values.yaml` and `secrets.yaml` in the directory of a chart are passed
+  to helm only if they exist. A chart with one and not the other failed to
+  deploy. A missing file is logged. The files shared by every chart of the
+  environment are still required, unless the chart sets `shared-vars: false`.
+- The `git`, `docker` and `project` sections of `rops.toml` are optional. A
+  file without one of them failed to parse, and `rops` carried on with the
+  default settings, ignoring the rest of the file.
+- Without a `rops.toml`, the git branch, the git SHA and the `DOCKER_*`
+  environment variables are read as they are with an empty one. They were left
+  blank.
+
+### Documentation and assets
+
+- The repository has its own `rops.toml`, which the readme uses as the example.
+
+[Full changelog](https://github.com/quantmind/rops/compare/v0.7.6...v0.7.7)
+
 ## v0.7.6
 
 A fix release: blocks are applied again by the metablock API, which now

@@ -331,11 +331,15 @@ impl DeployChart {
 
             let var_repo = format!("{}/{}", var_location, self.chart);
             if Path::new(&var_repo).is_dir() {
-                command
-                    .arg("-f")
-                    .arg(format!("{}/values.yaml", var_repo))
-                    .arg("-f")
-                    .arg(format!("{}/secrets.yaml", var_repo));
+                // both files are optional, a chart may have no secrets
+                for name in ["values.yaml", "secrets.yaml"] {
+                    let file = format!("{var_repo}/{name}");
+                    if Path::new(&file).is_file() {
+                        command.arg("-f").arg(file);
+                    } else {
+                        log::info!("Skipping {file}, file not found");
+                    }
+                }
             }
         }
         for set in self.set.iter() {

@@ -30,9 +30,12 @@ export GITHUB_TOKEN=your_token
 * `RUST_LOG`: set the log level (default: `info`)
 * `GITHUB_TOKEN`: GitHub token for authenticated API requests (optional)
 
-To get started, you can create a `rops.toml` file in the root of your project with the following content:
+To get started, create a `rops.toml` file in the root of your project. Every section is optional. This repository has [its own](rops.toml), which you can use as an example:
 
 ```toml
 [git]
 default_branch = "main"
+
+[project]
+toml = ["Cargo.toml"]
 ```
