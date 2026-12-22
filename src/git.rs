@@ -1,6 +1,6 @@
 use crate::{
-    blocks::check,
     error::{RopsError, RopsResult},
+    metablock::check,
     settings::Settings,
     utils::{Secret, StreamCommand, rimraf},
 };

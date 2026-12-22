@@ -1,7 +1,7 @@
 use crate::{
-    blocks::BlockConfig,
     error::{RopsError, RopsResult},
     git::{GitSettings, GithubDownloadRelease},
+    metablock::{BlockConfig, apply_blocks},
     settings::Settings,
     tools::strip_tag_prefix,
     utils::{StreamCommand, as_true, new_table},
@@ -183,14 +183,11 @@ impl ChartsCommand {
                         deploy_chart.run()?;
                     }
                     if let Some(block_config) = config.block.as_ref() {
-                        if dry_run.unwrap_or_default() {
-                            // a dry run must not create or update the block,
-                            // it logs the request instead
-                            block_config.dry_run(settings)?;
-                        } else {
-                            let metablock = settings.blocks.metablock()?;
-                            metablock.apply(settings, block_config)?;
-                        }
+                        apply_blocks(
+                            settings,
+                            std::slice::from_ref(block_config),
+                            dry_run.unwrap_or_default(),
+                        )?;
                     }
                     Ok(())
                 }
