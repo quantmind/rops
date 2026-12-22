@@ -636,6 +636,9 @@ pub struct Route {
     pub name: String,
     pub protocols: Vec<String>,
     pub paths: Vec<String>,
+    /// HTTP methods of the route, every method when empty
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub methods: Vec<String>,
     #[serde(default)]
     pub plugins: Vec<Plugin>,
     #[serde(default = "as_true")]
@@ -1277,6 +1280,18 @@ mod tests {
         assert!(body.get("upstream").is_none());
         assert_eq!(body["routes"][0]["upstream"], "http://code");
         assert_eq!(body["routes"][1]["upstream"], "http://api");
+    }
+
+    #[test]
+    fn route_has_its_methods() {
+        let source = "upstream: http://logs\nroutes:\n\
+                      - name: push\n  protocols: [https]\n  paths: [/]\n  methods: [post]\n\
+                      - name: read\n  protocols: [https]\n  paths: [/read]";
+        let block = BlockConfig::render(source, "logs", "metablock").unwrap();
+        let body = serde_json::to_value(block.body().unwrap()).unwrap();
+        assert_eq!(body["routes"][0]["methods"], json!(["post"]));
+        // a route of every method sends none
+        assert!(body["routes"][1].get("methods").is_none());
     }
 
     #[test]
