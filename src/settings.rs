@@ -1,4 +1,4 @@
-use super::{blocks, charts, docker, git, system};
+use super::{charts, docker, git, metablock, system};
 use crate::{error::RopsResult, utils::new_table};
 use comfy_table::Table;
 use serde::{Deserialize, Serialize};
@@ -26,7 +26,7 @@ pub struct Settings {
     #[serde(default)]
     pub charts: charts::ChartsSettings,
     #[serde(default)]
-    pub blocks: blocks::BlockSettings,
+    pub blocks: metablock::BlockSettings,
 }
 
 impl Settings {

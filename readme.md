@@ -48,6 +48,33 @@ the `id-token: write` permission, with the identity token of the workflow. The
 organization is the `org` of the `[blocks]` section of `rops.toml`, or
 `METABLOCK_ORG`.
 
+### Apply a block
+
+```bash
+rops metablock block web.yaml --space my-space
+```
+
+It creates the block, or updates it when the space has it already. The manifest
+is a YAML file, and the block is named after it unless it sets a `name` or a
+`subdomain`:
+
+```yaml
+upstream: http://web.services:8000
+routes:
+  - name: main
+    protocols: [https]
+    paths: [/]
+```
+
+`{{ space }}` and `{{ block }}` are replaced with the space and the name of the
+file. An html block has `html: true` and needs no routes. Given a directory, the
+command applies every `*.yaml` in it. The space is `--space`, the `space` of the
+manifest, or the `default_space` of the `[blocks]` section of `rops.toml`, in
+this order. `--dry-run` shows the request and calls no API.
+
+The `block` of a chart has the same fields, and `rops charts deploy` applies it
+in the same way.
+
 ### Deploy an application
 
 ```bash

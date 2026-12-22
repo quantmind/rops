@@ -1,5 +1,4 @@
 use clap::Parser;
-mod blocks;
 mod charts;
 mod docker;
 mod error;
@@ -29,7 +28,7 @@ enum CliArgs {
     /// Deploy Helm charts to Kubernetes
     #[command(subcommand)]
     Charts(charts::ChartsCommand),
-    /// Deploy apps and html bundles to metablock
+    /// Apply blocks and deploy apps and html bundles to metablock
     #[command(subcommand)]
     Metablock(metablock::MetablockCommand),
     /// Manage repo and create a new git tag
