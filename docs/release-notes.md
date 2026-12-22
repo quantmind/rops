@@ -1,5 +1,50 @@
 # Release notes
 
+## v0.8.0
+
+Blocks, applications and html sites can be deployed to
+[Metablock](https://metablock.io) from the command line, without a chart, and
+GitHub Actions workflows can do it without an API key. `rops` also has a
+documentation site, at [rops.metablock.io](https://rops.metablock.io).
+
+### New features
+
+- `rops metablock block` creates or updates a block from its yaml manifest, or
+  every block of a directory of manifests
+  ([#13](https://github.com/quantmind/rops/pull/13)).
+- `rops metablock deploy` deploys a tag of an application to a server from its
+  yaml manifest. It creates the application when the server does not have it,
+  and otherwise updates only what changed. The secrets of the application can be
+  in a file encrypted with sops
+  ([#13](https://github.com/quantmind/rops/pull/13)).
+- `rops metablock ship` deploys a directory with the files of a website to an
+  html block, in the `prod` or `stage` environment
+  ([#13](https://github.com/quantmind/rops/pull/13)).
+- Without a `METABLOCK_API_TOKEN`, a GitHub Actions workflow with the
+  `id-token: write` permission signs in to the metablock API with its identity
+  token, which has to belong to a metablock app user. This applies to the
+  `block` of a chart too
+  ([#11](https://github.com/quantmind/rops/pull/11)).
+
+### Improvements and fixes
+
+- The `access` and `acme` fields of the `block` of a chart are sent to the
+  metablock API. They were ignored, so a block with `access: authenticated` was
+  created as public
+  ([#13](https://github.com/quantmind/rops/pull/13)).
+- The `routes` of a block are optional, because an html block needs none
+  ([#13](https://github.com/quantmind/rops/pull/13)).
+- The help of every command explains what it is for and what it does
+  ([#14](https://github.com/quantmind/rops/pull/14)).
+
+### Documentation and assets
+
+- The documentation site has an introduction, the configuration reference and a
+  page for each command, generated from the command definitions
+  ([#14](https://github.com/quantmind/rops/pull/14)).
+
+[Full changelog](https://github.com/quantmind/rops/compare/v0.7.7...v0.8.0)
+
 ## v0.7.7
 
 A fix release: a chart deploys without a `secrets.yaml` of its own, and every
