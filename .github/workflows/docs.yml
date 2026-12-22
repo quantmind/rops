@@ -1,8 +1,7 @@
 name: docs
 
-# Builds the documentation site on every branch, and ships it to its metablock
-# html block from main. The block id is in the METABLOCK_BLOCK_ID variable of
-# the repository, nothing is shipped until it is set.
+# Builds the documentation site on every branch, and publishes it to GitHub
+# Pages from main, at rops.metablock.io
 
 on:
   push:
@@ -28,35 +27,25 @@ jobs:
       - name: Build the site
         run: make docs
       - name: Upload artifact (site)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: site
-          if-no-files-found: error
           path: site/dist
 
-  ship:
-    name: Ship the site
+  deploy:
+    name: Publish to GitHub Pages
     needs: build
-    if: github.ref == 'refs/heads/main' && vars.METABLOCK_BLOCK_ID != ''
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # one at a time, so an older site never replaces a newer one
     concurrency:
-      group: docs-ship
+      group: pages
     permissions:
-      contents: read
-      # signs in to the metablock API
+      pages: write
       id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-      - name: Download artifact (site)
-        uses: actions/download-artifact@v4
-        with:
-          name: site
-          path: site/dist
-      - name: Ship the site
-        run: cargo run --release -- metablock ship site/dist --name "${GITHUB_SHA}"
-        env:
-          METABLOCK_BLOCK_ID: ${{ vars.METABLOCK_BLOCK_ID }}
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
