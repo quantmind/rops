@@ -1,5 +1,7 @@
 # rOps
 
+[![build](https://github.com/quantmind/rops/actions/workflows/build.yml/badge.svg)](https://github.com/quantmind/rops/actions/workflows/build.yml)
+
 Rust operations tool for managing Docker images and Helm charts deployment.
 
 ## Installation
