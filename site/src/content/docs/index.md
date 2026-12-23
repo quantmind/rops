@@ -83,6 +83,15 @@ directly.
 You need a Metablock account only for `rops metablock`, and for charts with a
 block.
 
+## AI agents
+
+This documentation is also published as plain text for AI agents and LLMs,
+following the [llms.txt](https://llmstxt.org) convention:
+
+- [llms.txt](/llms.txt): the index, start here
+- [llms-full.txt](/llms-full.txt): the complete documentation in one file
+- [llms-small.txt](/llms-small.txt): a compact version, for a shorter context
+
 ## Next
 
 [Install rops](/getting-started/) and run your first commands, or look at
