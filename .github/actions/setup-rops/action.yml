@@ -6,5 +6,7 @@ runs:
     - name: Install rops
       shell: bash
       run: |
-        curl -L https://raw.githubusercontent.com/quantmind/rops/main/dev/install-rops | bash
+        # GitHub downloads the whole repository to run the action, so the script
+        # is already on the runner
+        bash "$GITHUB_ACTION_PATH/../../../dev/install-rops"
         echo "$HOME/bin" >> $GITHUB_PATH

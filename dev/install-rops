@@ -83,12 +83,12 @@ EXECUTABLE_PATH="${ROPS_INSTALL_DIR}/rops"
 ASSET_URL="https://api.github.com/repos/quantmind/rops/releases/assets/${ASSET_ID}"
 echo "Download rops executable from ${ASSET_URL}"
 if [ -n "${AUTH_HEADER}" ]; then
-  curl -L \
+  curl -L --fail --retry 3 \
       -H "Accept: application/octet-stream" \
       -H "${AUTH_HEADER}" \
       ${ASSET_URL} -o ${EXECUTABLE_PATH}
 else
-  curl -L \
+  curl -L --fail --retry 3 \
       -H "Accept: application/octet-stream" \
       ${ASSET_URL} -o ${EXECUTABLE_PATH}
 fi
